@@ -2,11 +2,1048 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>4Seasons Logic Replica</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>撒之猜猜猜 | 双人猜词游戏</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08111f;
+        --panel: rgba(10, 20, 38, 0.88);
+        --panel-strong: rgba(16, 30, 52, 0.96);
+        --text: #f5f7fb;
+        --muted: #9aa8c6;
+        --accent: #ffd166;
+        --accent-strong: #ffb703;
+        --ok: #2fbf71;
+        --skip: #ff5a5f;
+        --ring: rgba(255, 209, 102, 0.26);
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        font-family: "Trebuchet MS", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top, rgba(72, 149, 239, 0.2), transparent 28%),
+          radial-gradient(circle at bottom, rgba(255, 209, 102, 0.14), transparent 24%),
+          linear-gradient(180deg, #08111f 0%, #040810 100%);
+        color: var(--text);
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+        padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+      }
+
+      button {
+        border: 0;
+        border-radius: 18px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .app {
+        width: min(100%, 520px);
+        min-height: 100dvh;
+        display: flex;
+        align-items: stretch;
+      }
+
+      .screen {
+        position: relative;
+        display: none;
+        width: 100%;
+        min-height: 100dvh;
+        padding: 28px 18px 24px;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .screen.active {
+        display: flex;
+      }
+
+      .shell {
+        background: linear-gradient(180deg, rgba(15, 26, 46, 0.9), rgba(7, 13, 24, 0.92));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: var(--shadow);
+        border-radius: 28px;
+      }
+
+      .hero {
+        padding: 26px 22px;
+      }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.88rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        margin: 0 0 10px;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 7vw, 3.2rem);
+        line-height: 1;
+      }
+
+      .sub {
+        margin-top: 12px;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 0.98rem;
+      }
+
+      .section {
+        padding: 20px;
+      }
+
+      .section-title {
+        font-size: 1.02rem;
+        margin-bottom: 14px;
+      }
+
+      .chip-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .chip {
+        min-height: 58px;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+      }
+
+      .chip.selected {
+        background: rgba(255, 183, 3, 0.16);
+        border-color: rgba(255, 209, 102, 0.7);
+        box-shadow: 0 0 0 3px var(--ring);
+        transform: translateY(-1px);
+      }
+
+      .chip-label {
+        display: block;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .chip-meta {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8rem;
+        margin-top: 4px;
+      }
+
+      .actions {
+        display: grid;
+        gap: 12px;
+      }
+
+      .primary {
+        min-height: 62px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+        color: #1f1300;
+        font-size: 1.08rem;
+        font-weight: 800;
+      }
+
+      .secondary {
+        min-height: 54px;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+      }
+
+      .tips {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.55;
+        padding: 0 4px;
+      }
+
+      .topbar,
+      .stats,
+      .controls,
+      .result-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .topbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .pill,
+      .stat-card,
+      .mini-card {
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 14px 16px;
+        backdrop-filter: blur(12px);
+      }
+
+      .pill-label,
+      .stat-label,
+      .mini-label {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .pill-value,
+      .stat-value,
+      .mini-value {
+        font-size: 1.2rem;
+        font-weight: 800;
+      }
+
+      .word-zone {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 12px;
+        border-radius: 30px;
+        background:
+          radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06), transparent 62%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .word-zone::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--flash, transparent);
+        opacity: var(--flash-opacity, 0);
+        transition: opacity 160ms ease;
+        pointer-events: none;
+      }
+
+      .word-text {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        font-size: clamp(3rem, 14vw, 5.4rem);
+        line-height: 1.02;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        text-wrap: balance;
+        max-width: 100%;
+        word-break: break-word;
+      }
+
+      .hint {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .control-btn {
+        min-height: 68px;
+        color: white;
+        font-size: 1rem;
+        font-weight: 800;
+      }
+
+      .control-btn.correct {
+        background: linear-gradient(135deg, #2fbf71, #1f8f54);
+      }
+
+      .control-btn.skip {
+        background: linear-gradient(135deg, #ff5a5f, #c7373d);
+      }
+
+      .mini-grid,
+      .result-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .footer-actions {
+        display: grid;
+        gap: 10px;
+      }
+
+      .summary {
+        padding: 22px;
+      }
+
+      .summary h2 {
+        font-size: 2.2rem;
+        margin-top: 8px;
+      }
+
+      .summary p {
+        color: var(--muted);
+        margin-top: 10px;
+        line-height: 1.6;
+      }
+
+      .result-list .stat-card {
+        min-height: 102px;
+      }
+
+      .result-list .stat-value {
+        font-size: 2rem;
+      }
+
+      .sensor-note {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.88rem;
+        min-height: 1.4em;
+      }
+
+      @media (max-width: 420px) {
+        .chip-grid,
+        .topbar,
+        .mini-grid,
+        .result-list {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <main class="app">
+      <section class="screen active" id="home-screen">
+        <div class="shell hero">
+          <p class="eyebrow">Guess the Word</p>
+          <h1>撒之猜猜猜</h1>
+          <p class="sub">
+            你演我猜。一人看词表演，一人背对屏幕猜词。翻转手机记录“猜对”或“跳过”，在倒计时结束前尽量拿高分。
+          </p>
+        </div>
+
+        <div class="shell section">
+          <h2 class="section-title">1. 选择题库</h2>
+          <div class="chip-grid" id="category-grid"></div>
+        </div>
+
+        <div class="shell section">
+          <h2 class="section-title">2. 选择时长</h2>
+          <div class="chip-grid" id="duration-grid"></div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="start-button">开始游戏</button>
+          <button class="secondary" id="sensor-button">开启重力感应</button>
+          <p class="tips">
+            操作说明：手机向下翻记为猜对，向上翻记为跳过。若设备不支持传感器，也可以直接点击屏幕下方按钮操作。
+          </p>
+        </div>
+      </section>
+
+      <section class="screen" id="game-screen">
+        <div class="topbar">
+          <div class="pill">
+            <span class="pill-label">剩余时间</span>
+            <span class="pill-value" id="time-remaining">60</span>
+          </div>
+          <div class="pill">
+            <span class="pill-label">当前题库</span>
+            <span class="pill-value" id="game-category">常识</span>
+          </div>
+        </div>
+
+        <div class="word-zone" id="word-zone">
+          <div class="word-text" id="word-text">准备开始</div>
+        </div>
+
+        <div class="stats mini-grid">
+          <div class="mini-card">
+            <span class="mini-label">猜对</span>
+            <span class="mini-value" id="correct-count">0</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">跳过</span>
+            <span class="mini-value" id="skip-count">0</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">总词数</span>
+            <span class="mini-value" id="total-count">0</span>
+          </div>
+        </div>
+
+        <p class="hint">
+          面向屏幕的玩家表演词语即可。传感器灵敏度会以开局姿态为基准自动校准。
+        </p>
+        <p class="sensor-note" id="sensor-note"></p>
+
+        <div class="controls">
+          <button class="control-btn correct" id="correct-button">向下翻 / 猜对</button>
+          <button class="control-btn skip" id="skip-button">向上翻 / 跳过</button>
+        </div>
+      </section>
+
+      <section class="screen" id="result-screen">
+        <div class="shell summary">
+          <p class="eyebrow">Round Complete</p>
+          <h2>本局结算</h2>
+          <p id="result-description">你们完成了一轮精彩配合。</p>
+        </div>
+
+        <div class="result-list">
+          <div class="stat-card">
+            <span class="stat-label">本局正确数量</span>
+            <span class="stat-value" id="result-correct">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">跳过数量</span>
+            <span class="stat-value" id="result-skip">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">总词数</span>
+            <span class="stat-value" id="result-total">0</span>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="primary" id="replay-button">再来一局</button>
+          <button class="secondary" id="back-home-button">返回首页</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      function parseWordBank(raw, targetSize, category) {
+        const words = raw
+          .split(/[\n,，]+/)
+          .map((word) => word.trim())
+          .filter(Boolean);
+        const uniqueWords = [...new Set(words)];
+        if (uniqueWords.length < targetSize) {
+          throw new Error(`${category} 题库不足 ${targetSize} 个真实词条，当前只有 ${uniqueWords.length} 个。`);
+        }
+        return uniqueWords.slice(0, targetSize);
+      }
+
+      const RAW_LIBRARIES = {
+        "常识": `
+长城,故宫,天安门,兵马俑,泰山,黄山,华山,峨眉山,嵩山,珠穆朗玛峰,
+长江,黄河,珠江,黑龙江,青海湖,洞庭湖,鄱阳湖,西湖,漓江,大运河,
+北京,上海,广州,深圳,天津,重庆,杭州,苏州,南京,武汉,
+西安,成都,长沙,郑州,青岛,厦门,福州,昆明,哈尔滨,沈阳,
+长春,南昌,合肥,济南,南宁,贵阳,海口,兰州,西宁,银川,
+乌鲁木齐,拉萨,呼和浩特,石家庄,太原,大连,宁波,无锡,洛阳,开封,
+中国,美国,英国,法国,德国,意大利,西班牙,葡萄牙,俄罗斯,日本,
+韩国,印度,新加坡,马来西亚,泰国,越南,印度尼西亚,菲律宾,澳大利亚,新西兰,
+加拿大,巴西,阿根廷,墨西哥,埃及,南非,肯尼亚,土耳其,希腊,荷兰,
+比利时,瑞士,瑞典,挪威,芬兰,丹麦,冰岛,奥地利,匈牙利,波兰,
+指南针,造纸术,火药,印刷术,地动仪,算盘,司南,望远镜,显微镜,温度计,
+电灯,电话,电视,电脑,手机,冰箱,空调,洗衣机,电风扇,热水器,
+微波炉,电磁炉,吸尘器,吹风机,照相机,打印机,路由器,耳机,音箱,手电筒,
+牙刷,牙膏,毛巾,肥皂,洗发水,雨伞,水杯,闹钟,书包,眼镜,
+沙发,桌子,椅子,床,衣柜,窗帘,镜子,台灯,钥匙,钱包,
+汽车,公交车,地铁,高铁,火车,飞机,轮船,自行车,摩托车,出租车,
+红绿灯,斑马线,隧道,桥梁,港口,机场,车站,码头,公路,高速公路,
+医生,护士,老师,警察,消防员,科学家,工程师,建筑师,律师,法官,
+农民,工人,厨师,司机,记者,演员,歌手,画家,作家,翻译,
+熊猫,老虎,狮子,大象,长颈鹿,斑马,袋鼠,海豚,鲸鱼,企鹅,
+孔雀,猫头鹰,麻雀,燕子,鸽子,金鱼,乌龟,蜗牛,蝴蝶,蜜蜂,
+苹果,香蕉,橙子,西瓜,草莓,葡萄,芒果,菠萝,桃子,梨,
+白菜,萝卜,土豆,番茄,黄瓜,茄子,玉米,南瓜,西兰花,菠菜,
+米饭,面条,饺子,包子,馒头,火锅,烤鸭,豆腐,鸡蛋,牛奶,
+春节,元宵节,清明节,端午节,七夕节,中秋节,重阳节,国庆节,劳动节,儿童节,
+太阳,月亮,星星,彩虹,白云,闪电,雷声,大雨,暴雪,台风,
+地球,火星,木星,土星,水星,金星,海王星,天王星,北斗七星,银河系,
+足球,篮球,排球,羽毛球,乒乓球,网球,游泳,跑步,跳绳,体操,
+乒乓球拍,羽毛球拍,登山,滑雪,溜冰,举重,射击,射箭,拳击,击剑,
+天坛,颐和园,布达拉宫,敦煌莫高窟,乐山大佛,都江堰,三峡大坝,秦始皇陵,圆明园,天安门广场,
+牡丹,梅花,荷花,菊花,竹子,松树,银杏,梧桐,柳树,向日葵
+        `,
+        "电影": `
+电影,影片,片名,片头,片尾,海报,预告片,彩蛋,票房,首映礼,
+导演,编剧,制片人,监制,摄影,灯光,录音,剪辑,美术,配乐,
+剧本,分镜,镜头,特写,近景,中景,远景,长镜头,蒙太奇,空镜,
+正片,花絮,字幕,对白,台词,旁白,配音,拟音,棚拍,实景拍摄,
+动作片,喜剧片,爱情片,科幻片,悬疑片,犯罪片,战争片,动画片,纪录片,文艺片,
+武侠片,古装片,青春片,家庭片,冒险片,灾难片,惊悚片,歌舞片,公路片,传记片,
+院线,影厅,银幕,IMAX,杜比全景声,排片,点映,场次,爆米花,电影票,
+奥斯卡,金球奖,戛纳电影节,柏林电影节,威尼斯电影节,金鸡奖,百花奖,华表奖,金像奖,金马奖,
+霸王别姬,活着,无间道,英雄,十面埋伏,卧虎藏龙,让子弹飞,疯狂的石头,喜剧之王,功夫,
+少林足球,大话西游,大话西游之月光宝盒,大话西游之大圣娶亲,美人鱼,唐人街探案,唐人街探案2,唐人街探案3,夏洛特烦恼,你好李焕英,
+战狼,战狼2,流浪地球,流浪地球2,长津湖,红海行动,我和我的祖国,我和我的家乡,湄公河行动,中国机长,
+哪吒之魔童降世,姜子牙,封神第一部,熊出没,白蛇缘起,西游降魔篇,西游伏妖篇,狄仁杰之通天帝国,妖猫传,寻龙诀,
+后来的我们,前任3,致我们终将逝去的青春,匆匆那年,左耳,同桌的你,芳华,送你一朵小红花,人生大事,消失的她,
+悬崖之上,误杀,误杀2,孤注一掷,八佰,满江红,第二十条,飞驰人生,飞驰人生2,热辣滚烫,
+阿凡达,阿凡达水之道,泰坦尼克号,盗梦空间,星际穿越,信条,黑客帝国,黑客帝国2,黑客帝国3,楚门的世界,
+肖申克的救赎,阿甘正传,这个杀手不太冷,教父,教父2,低俗小说,美丽人生,天堂电影院,海上钢琴师,罗马假日,
+乱世佳人,辛德勒的名单,勇敢的心,角斗士,绿皮书,寄生虫,少年派的奇幻漂流,了不起的盖茨比,爱乐之城,小丑,
+蝙蝠侠,蝙蝠侠黑暗骑士,蜘蛛侠,蜘蛛侠英雄归来,蜘蛛侠英雄远征,复仇者联盟,复仇者联盟2,复仇者联盟3,复仇者联盟4,钢铁侠,
+美国队长,雷神,黑豹,奇异博士,银河护卫队,死侍,神奇女侠,超人,闪电侠,海王,
+哈利波特与魔法石,哈利波特与密室,哈利波特与阿兹卡班的囚徒,哈利波特与火焰杯,哈利波特与凤凰社,哈利波特与混血王子,哈利波特与死亡圣器,指环王,霍比特人,纳尼亚传奇,
+侏罗纪公园,侏罗纪世界,金刚,哥斯拉,变形金刚,速度与激情,碟中谍,007大战皇家赌场,007大破天幕杀机,007无暇赴死,
+狮子王,冰雪奇缘,疯狂动物城,海底总动员,寻梦环游记,头脑特工队,超能陆战队,飞屋环游记,机器人总动员,玩具总动员,
+功夫熊猫,怪兽电力公司,神偷奶爸,小黄人,驯龙高手,千与千寻,龙猫,天空之城,幽灵公主,哈尔的移动城堡,
+演员,主角,配角,反派,群演,替身,影帝,影后,票房冠军,口碑,
+镜头语言,故事线,人物弧光,开放式结局,反转,伏笔,高潮,结局,场景调度,叙事节奏,
+试镜,杀青,路演,宣发,重映,原声带,片尾曲,名场面,出品方,版权,
+罗生门,七武士,东京物语,告白,入殓师,你的名字,铃芽之旅,天气之子,灌篮高手,攻壳机动队,
+忠犬八公的故事,触不可及,怦然心动,海边的曼彻斯特,消失的爱人,记忆碎片,禁闭岛,看不见的客人,致命魔术,敦刻尔克,
+1917,国王理查德,国王的演讲,悲惨世界,猫鼠游戏,机械姬,降临,异形,银翼杀手,银翼杀手2049,
+搏击俱乐部,血战钢锯岭,西西里的美丽传说,窃听风暴,三傻大闹宝莱坞,摔跤吧爸爸,调音师,误杀瞒天记,神秘巨星,地球上的星星
+        `,
+        "音乐": `
+音乐,旋律,节奏,音符,音阶,和声,和弦,调性,拍号,节拍器,
+前奏,间奏,副歌,主歌,桥段,尾奏,独奏,合奏,重奏,对唱,
+独唱,清唱,合唱,美声,流行唱法,民族唱法,说唱,吟唱,吟诵,假声,
+真声,混声,转音,颤音,高音,低音,中音,音域,音准,气息,
+编曲,作曲,作词,混音,母带,录音,修音,采样,即兴,改编,
+钢琴,三角钢琴,电子琴,吉他,电吉他,贝斯,尤克里里,小提琴,中提琴,大提琴,
+低音提琴,二胡,古筝,琵琶,扬琴,笛子,箫,唢呐,笙,阮,
+口琴,萨克斯,长笛,单簧管,双簧管,小号,圆号,长号,大号,架子鼓,
+军鼓,定音鼓,铃鼓,木琴,马林巴,竖琴,手风琴,风琴,电子合成器,打击乐,
+交响乐,室内乐,协奏曲,奏鸣曲,歌剧,音乐剧,民谣,摇滚,爵士,蓝调,
+灵魂乐,放克,电子乐,舞曲,乡村音乐,拉丁音乐,雷鬼,朋克,金属乐,古典音乐,
+中国风,国乐,新民乐,流行乐,嘻哈,陷阱说唱,boom bap,R&B,城市流行,迪斯科,
+歌手,乐手,主唱,鼓手,吉他手,贝斯手,键盘手,制作人,指挥家,作曲家,
+词作家,编曲人,录音师,调音师,音乐总监,交响乐团,民乐团,合唱团,管弦乐队,爵士乐队,
+专辑,单曲,迷你专辑,黑胶唱片,磁带,激光唱片,歌单,排行榜,巡回演唱会,音乐现场,
+音乐厅,歌剧院,录音棚,练歌房,舞台,麦克风,监听耳机,返送音箱,调音台,话放,
+五线谱,简谱,谱号,休止符,附点音符,连音线,延音踏板,和弦进行,调式,复调,
+贝多芬,莫扎特,巴赫,肖邦,李斯特,舒伯特,柴可夫斯基,德彪西,拉赫玛尼诺夫,斯特拉文斯基,
+久石让,坂本龙一,谭盾,郎朗,周杰伦,林俊杰,陈奕迅,张学友,王菲,邓丽君,
+崔健,罗大佑,李宗盛,朴树,许巍,孙燕姿,蔡依林,莫文蔚,周华健,那英,
+夜曲,青花瓷,晴天,稻香,七里香,简单爱,东风破,双截棍,告白气球,一路向北,
+江南,曹操,修炼爱情,可惜没如果,她说,不为谁而作的歌,背对背拥抱,小酒窝,醉赤壁,一千年以后,
+十年,浮夸,孤勇者,富士山下,爱情转移,好久不见,淘汰,红玫瑰,K歌之王,因为爱情,
+红豆,传奇,后来,勇气,宁夏,最浪漫的事,童话,隐形的翅膀,欧若拉,听海,
+宁愿,遇见,天黑黑,开始懂了,我怀念的,绿光,第一天,一样的月光,阴天,盛夏的果实,
+广岛之恋,如果云知道,月牙湾,天后,泡沫,光年之外,倒数,句号,喜欢你,海阔天空,
+真的爱你,光辉岁月,海阔天空,倔强,突然好想你,温柔,知足,恋爱ing,将军令,霍元甲,
+龙卷风,发如雪,菊花台,兰亭序,说好的幸福呢,给我一首歌的时间,烟花易冷,明明就,搁浅,安静,
+我们的歌,吻别,一路上有你,她来听我的演唱会,如果这都不算爱,遥远的她,饿狼传说,李香兰,忘情水,冰雨,
+笨小孩,男人哭吧不是罪,练习,今天,谢谢你的爱,朋友,爱很简单,就是爱你,普通朋友,爱我还是他,
+无条件,阴天快乐,慢冷,说爱你,舞娘,日不落,看我七十二变,倒带,布拉格广场,马德里不思议,
+青藏高原,山路十八弯,辣妹子,常回家看看,阳光总在风雨后,同桌的你,睡在我上铺的兄弟,蓝莲花,曾经的你,旅行,
+平凡之路,生如夏花,那些花儿,白桦林,南山南,董小姐,斑马斑马,成都,安和桥,理想三旬
+        `,
+        "成语": `
+画龙点睛,掩耳盗铃,守株待兔,对牛弹琴,亡羊补牢,狐假虎威,井底之蛙,雪中送炭,胸有成竹,滥竽充数,
+一举两得,盲人摸象,杯弓蛇影,惊弓之鸟,画蛇添足,自相矛盾,刻舟求剑,叶公好龙,四海为家,百发百中,
+火上浇油,走马观花,破釜沉舟,闻鸡起舞,一鸣惊人,水落石出,塞翁失马,金玉满堂,一箭双雕,滴水穿石,
+风雨同舟,愚公移山,如鱼得水,顺手牵羊,南辕北辙,背水一战,九牛一毛,狼吞虎咽,眉开眼笑,开门见山,
+东张西望,提心吊胆,眉飞色舞,手舞足蹈,心花怒放,争分夺秒,名列前茅,异想天开,大惊小怪,七上八下,
+三心二意,一心一意,五花八门,千军万马,千方百计,千变万化,万众一心,万无一失,十拿九稳,十全十美,
+五光十色,五颜六色,八仙过海,八面玲珑,八面威风,七嘴八舌,七手八脚,九死一生,九霄云外,九牛二虎之力,
+百依百顺,百战百胜,百闻不如一见,百花齐放,百年好合,百感交集,百折不挠,千载难逢,千呼万唤,千真万确,
+万水千山,万人空巷,万事如意,万紫千红,万象更新,万古流芳,一帆风顺,一干二净,一举一动,一呼百应,
+一模一样,一步登天,一败涂地,一鼓作气,一见钟情,一本正经,一清二楚,一毛不拔,一视同仁,一技之长,
+二话不说,二龙戏珠,三长两短,三番五次,三顾茅庐,三令五申,三头六臂,三言两语,四分五裂,四平八稳,
+四面八方,四海升平,五体投地,五湖四海,六神无主,六亲不认,六六大顺,七拼八凑,七零八落,七情六欲,
+八拜之交,八字没一撇,九泉之下,十字路口,十有八九,十指连心,千里迢迢,千篇一律,千钧一发,千辛万苦,
+万家灯火,万箭穿心,万里长城,上行下效,上蹿下跳,上天入地,上善若水,下不为例,下里巴人,下笔成章,
+大同小异,大材小用,大公无私,大名鼎鼎,大义凛然,大器晚成,大张旗鼓,大智若愚,大快人心,大展宏图,
+小题大做,小心翼翼,小鸟依人,小巧玲珑,山高水长,山清水秀,山穷水尽,川流不息,川渟岳峙,门庭若市,
+门当户对,门可罗雀,天罗地网,天高地厚,天南地北,天长地久,天经地义,天花乱坠,天下无双,天翻地覆,
+不由自主,不约而同,不知所措,不耻下问,不寒而栗,不堪设想,不言而喻,不翼而飞,不辞而别,不屈不挠,
+中流砥柱,丰衣足食,引人注目,引狼入室,见义勇为,见多识广,见机行事,见怪不怪,见异思迁,见微知著,
+日积月累,日新月异,日久天长,日理万机,日落西山,日上三竿,月明星稀,月下老人,月白风清,月落乌啼,
+风和日丽,风平浪静,风声鹤唳,风华正茂,风吹草动,风雨无阻,风餐露宿,风尘仆仆,云开雾散,云淡风轻,
+云消雾散,云里雾里,雨过天晴,雨后春笋,雨打风吹,雷厉风行,电光石火,水滴石穿,水深火热,水到渠成,
+水乳交融,水泄不通,火冒三丈,火烧眉毛,火树银花,火眼金睛,木已成舟,木人石心,木讷寡言,牛刀小试,
+牛鬼蛇神,牛头马面,马到成功,马马虎虎,马不停蹄,马首是瞻,龙飞凤舞,龙马精神,龙腾虎跃,虎头蛇尾,
+虎视眈眈,虎背熊腰,凤毛麟角,鸡飞狗跳,鸡毛蒜皮,鸡犬不宁,鸡犬升天,狗急跳墙,狗尾续貂,狗仗人势,
+鱼龙混杂,鱼目混珠,鱼死网破,鸟语花香,鸟尽弓藏,花好月圆,花团锦簇,花言巧语,花天酒地,草木皆兵,
+草长莺飞,草草了事,海阔天空,海枯石烂,海纳百川,海市蜃楼,海底捞针,河清海晏,河东狮吼,湖光山色,
+明察秋毫,明哲保身,明目张胆,明知故犯,明枪暗箭,星罗棋布,星火燎原,春暖花开,春华秋实,春风得意,
+春光明媚,春去秋来,夏日炎炎,秋高气爽,秋后算账,冬去春来,冬暖夏凉,
+左右逢源,左右为难,左顾右盼,后起之秀,后来居上,前仆后继,前车之鉴,前所未有,目不转睛,目瞪口呆,
+心满意足,心照不宣,手到擒来,手忙脚乱,手无寸铁,耳濡目染,耳熟能详,口若悬河,口蜜腹剑,唇亡齿寒
+        `,
+        "上难度": `
+量子纠缠,量子叠加,量子隧穿,量子计算,量子通信,量子力学,相对论,广义相对论,狭义相对论,弦理论,
+超弦理论,圈量子引力,黑洞,白洞,虫洞,事件视界,引力波,暗物质,暗能量,宇宙微波背景辐射,
+银河系,仙女座星系,中子星,脉冲星,超新星,红巨星,白矮星,类星体,太阳风,行星环,
+洛希极限,开普勒定律,哈勃定律,热力学第一定律,热力学第二定律,熵增,麦克斯韦方程组,薛定谔方程,泡利不相容原理,海森堡测不准原理,
+电磁感应,光电效应,布朗运动,光合作用,细胞呼吸,基因编辑,CRISPR,脱氧核糖核酸,核糖核酸,蛋白质折叠,
+克隆技术,干细胞,免疫系统,神经元,突触,多巴胺,海马体,前额叶皮层,镜像神经元,脑机接口,
+图灵测试,人工智能,机器学习,深度学习,神经网络,卷积神经网络,循环神经网络,强化学习,迁移学习,监督学习,
+无监督学习,生成式模型,大语言模型,计算机视觉,自然语言处理,知识图谱,推荐系统,遗传算法,模拟退火,蚁群算法,
+区块链,智能合约,加密货币,零知识证明,分布式系统,拜占庭将军问题,哈希函数,公钥加密,同态加密,容错机制,
+操作系统,编译原理,数据结构,算法复杂度,时间复杂度,空间复杂度,动态规划,贪心算法,分治算法,回溯算法,
+图论,博弈论,纳什均衡,囚徒困境,帕累托最优,贝叶斯定理,蒙特卡洛方法,马尔可夫链,线性代数,微积分,
+拓扑学,群论,数论,微分方程,傅里叶变换,拉普拉斯变换,复变函数,矩阵分解,特征值,奇异值分解,
+黎曼猜想,费马大定理,哥德巴赫猜想,四色定理,康托尔集合,分形几何,混沌理论,蝴蝶效应,相变,临界点,
+地壳运动,板块构造,地幔,地核,火山喷发,海沟,断层,岩浆,玄武岩,花岗岩,
+地震波,震级,烈度,厄尔尼诺,拉尼娜,洋流,信风,季风,极光,臭氧层,
+温室效应,碳中和,可持续发展,生命周期评估,生态位,食物链,生物多样性,基因漂变,自然选择,共同进化,
+供给侧改革,边际效用,机会成本,比较优势,沉没成本,规模效应,长尾效应,马太效应,赢家通吃,路径依赖,
+认知偏差,确认偏误,锚定效应,幸存者偏差,框架效应,禀赋效应,峰终定律,达克效应,旁观者效应,斯特鲁普效应,
+第一性原理,系统思维,复杂系统,反馈回路,黑天鹅事件,灰犀牛事件,反脆弱,奥卡姆剃刀,墨菲定律,帕金森定律,
+康德,黑格尔,叔本华,尼采,维特根斯坦,海德格尔,萨特,福柯,德里达,柏拉图,
+亚里士多德,苏格拉底,笛卡尔,斯宾诺莎,休谟,洛克,卢梭,孟德斯鸠,霍布斯,罗尔斯,
+文艺复兴,宗教改革,启蒙运动,工业革命,法国大革命,独立宣言,凡尔赛体系,冷战格局,全球化,后现代主义,
+巴拿马运河,苏伊士运河,马六甲海峡,霍尔木兹海峡,地缘政治,战略纵深,核威慑,军备竞赛,航天工程,空间站,
+卫星导航,自动驾驶,无人机,机器人学,仿生学,纳米材料,超导体,石墨烯,半导体,光刻机,
+集成电路,云计算,边缘计算,数字孪生,元宇宙,增强现实,虚拟现实,混合现实,脑科学,认知科学,
+法医病理学,流行病学,微生物学,病毒学,免疫疗法,靶向治疗,基因测序,分子生物学,生物信息学,组织工程,
+量子场论,规范场论,标准模型,希格斯玻色子,真空涨落,弯曲时空,非欧几何,黎曼几何,张量分析,泛函分析,
+偏微分方程,概率论,统计力学,流体力学,材料力学,控制理论,优化理论,信息论,编码理论,信号处理,
+计算流体力学,计算材料学,并行计算,高性能计算,云原生,容器编排,微服务架构,分布式数据库,一致性哈希,事件驱动架构,
+计算神经科学,社会网络分析,演化博弈论,行为经济学,制度经济学,符号逻辑,语言哲学,知识论,存在主义,现象学,
+结构主义,解构主义,后殖民理论,文明冲突论,世界体系理论,地缘经济,长期主义,有效利他主义,碳捕集,核聚变
+        `,
+        "老少皆宜": `
+小猫,小狗,小兔,小熊,小猴,小鹿,小马,小羊,小猪,小鸡,
+小鸭,小鹅,小鱼,海豚,鲸鱼,海星,章鱼,螃蟹,乌龟,企鹅,
+熊猫,考拉,长颈鹿,大象,斑马,狮子,老虎,狐狸,松鼠,刺猬,
+蝴蝶,蜜蜂,蜻蜓,瓢虫,蚂蚁,蜗牛,青蛙,金鱼,鹦鹉,孔雀,
+苹果,香蕉,西瓜,草莓,葡萄,橙子,桃子,梨,樱桃,芒果,
+菠萝,蓝莓,柠檬,哈密瓜,火龙果,猕猴桃,石榴,荔枝,龙眼,椰子,
+白菜,萝卜,土豆,番茄,黄瓜,南瓜,玉米,西兰花,菠菜,蘑菇,
+胡萝卜,青椒,豆角,茄子,洋葱,莲藕,芹菜,花菜,冬瓜,豌豆,
+蛋糕,面包,饼干,糖果,巧克力,冰淇淋,布丁,果冻,甜甜圈,棉花糖,
+汉堡,薯条,披萨,热狗,蛋挞,奶茶,牛奶,酸奶,果汁,橙汁,
+米饭,面条,饺子,包子,馒头,汤圆,粽子,蛋炒饭,寿司,三明治,
+书包,铅笔,橡皮,尺子,蜡笔,彩笔,画笔,笔记本,文具盒,剪刀,
+胶水,贴纸,积木,拼图,玩偶,毛绒熊,遥控车,机器人,悠悠球,风筝,
+气球,水枪,泡泡机,滑板车,足球,篮球,羽毛球,乒乓球,跳绳,呼啦圈,
+帽子,围巾,手套,袜子,鞋子,雨伞,眼镜,手表,背包,水壶,
+牙刷,毛巾,肥皂,浴巾,梳子,镜子,枕头,被子,床,桌子,
+椅子,沙发,台灯,窗帘,地毯,冰箱,电视,空调,风扇,电话,
+汽车,公交车,自行车,火车,高铁,飞机,轮船,地铁,校车,小火车,
+红绿灯,斑马线,桥,隧道,车站,机场,码头,游乐园,动物园,水族馆,
+城堡,公主,王子,骑士,海盗,超人,魔术师,宇航员,消防员,警察,
+老师,医生,护士,厨师,司机,农民,画家,歌手,舞者,运动员,
+唱歌,跳舞,跑步,散步,游泳,画画,写字,拍手,鼓掌,微笑,
+睡觉,做梦,刷牙,洗澡,吃饭,喝水,看书,讲故事,捉迷藏,吹泡泡,
+堆雪人,放风筝,坐秋千,滑滑梯,搭积木,过生日,吃蛋糕,看星星,晒太阳,听音乐,
+春天,夏天,秋天,冬天,太阳,月亮,星星,白云,彩虹,雪花,
+大海,小河,湖泊,森林,草地,花园,山坡,沙滩,贝壳,浪花,
+滑板,跷跷板,碰碰车,旋转木马,摩天轮,独木桥,小木船,小皮球,玩具火车,玩具飞机,
+小水桶,小铲子,沙堡,小红花,小树苗,小蘑菇,小草莓,小西瓜,小橘子,小桃子,
+猫咪,狗狗,兔子,熊猫,恐龙,长颈鹿,小海豚,小企鹅,小鸭子,小鸡仔,
+幼儿园,教室,操场,图书馆,花坛,喷泉,长椅,旋转门,小舞台,彩虹桥,
+生日蜡烛,礼物盒,糖葫芦,棉花糖机,爆米花,小饼干,小蛋卷,小布丁,棒棒糖,牛角包
+        `
+      };
+
+      const LIBRARIES = Object.fromEntries(
+        Object.entries(RAW_LIBRARIES).map(([category, raw]) => [
+          category,
+          parseWordBank(raw, 300, category)
+        ])
+      );
+
+      const DURATIONS = [60, 120, 180];
+      const MAX_RECENT_WORDS = 20;
+      const ORIENTATION_THRESHOLD = 38;
+      const ACTION_COOLDOWN_MS = 1100;
+
+      const state = {
+        screen: "home",
+        selectedCategory: "常识",
+        selectedDuration: 60,
+        deck: [],
+        recentWords: [],
+        currentWord: "",
+        correct: 0,
+        skipped: 0,
+        totalShown: 0,
+        timeRemainingMs: 60000,
+        running: false,
+        sensorSupported: "DeviceOrientationEvent" in window,
+        sensorGranted: false,
+        sensorMessage: "尚未启用重力感应，可直接使用屏幕按钮。",
+        baselineBeta: null,
+        baselineSamples: [],
+        gameClockMs: 0,
+        cooldownUntil: 0,
+        flash: "",
+        lastWordAt: 0
+      };
+
+      const el = {
+        screens: {
+          home: document.getElementById("home-screen"),
+          game: document.getElementById("game-screen"),
+          result: document.getElementById("result-screen")
+        },
+        categoryGrid: document.getElementById("category-grid"),
+        durationGrid: document.getElementById("duration-grid"),
+        startButton: document.getElementById("start-button"),
+        sensorButton: document.getElementById("sensor-button"),
+        timeRemaining: document.getElementById("time-remaining"),
+        gameCategory: document.getElementById("game-category"),
+        wordText: document.getElementById("word-text"),
+        wordZone: document.getElementById("word-zone"),
+        correctCount: document.getElementById("correct-count"),
+        skipCount: document.getElementById("skip-count"),
+        totalCount: document.getElementById("total-count"),
+        sensorNote: document.getElementById("sensor-note"),
+        correctButton: document.getElementById("correct-button"),
+        skipButton: document.getElementById("skip-button"),
+        resultDescription: document.getElementById("result-description"),
+        resultCorrect: document.getElementById("result-correct"),
+        resultSkip: document.getElementById("result-skip"),
+        resultTotal: document.getElementById("result-total"),
+        replayButton: document.getElementById("replay-button"),
+        backHomeButton: document.getElementById("back-home-button")
+      };
+
+      function shuffle(source) {
+        const list = source.slice();
+        for (let i = list.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        return list;
+      }
+
+      function refillDeck() {
+        const words = LIBRARIES[state.selectedCategory];
+        const recentSet = new Set(state.recentWords);
+        let freshWords = shuffle(words.filter((word) => !recentSet.has(word)));
+        if (!freshWords.length) {
+          freshWords = shuffle(words);
+        }
+
+        if (freshWords[0] === state.currentWord && freshWords.length > 1) {
+          freshWords.push(freshWords.shift());
+        }
+
+        state.deck = freshWords;
+      }
+
+      function pullNextWord() {
+        if (!state.deck.length) {
+          refillDeck();
+        }
+        state.currentWord = state.deck.shift() || "继续";
+        state.recentWords.push(state.currentWord);
+        if (state.recentWords.length > MAX_RECENT_WORDS) {
+          state.recentWords.shift();
+        }
+        state.totalShown += 1;
+        state.lastWordAt = state.gameClockMs;
+      }
+
+      function setFlash(type) {
+        state.flash = type;
+        const color = type === "correct"
+          ? "rgba(47, 191, 113, 0.32)"
+          : type === "skip"
+            ? "rgba(255, 90, 95, 0.3)"
+            : "transparent";
+        el.wordZone.style.setProperty("--flash", color);
+        el.wordZone.style.setProperty("--flash-opacity", type ? "1" : "0");
+        window.clearTimeout(setFlash.timeoutId);
+        setFlash.timeoutId = window.setTimeout(() => {
+          state.flash = "";
+          el.wordZone.style.setProperty("--flash-opacity", "0");
+        }, 260);
+      }
+
+      function switchScreen(screen) {
+        state.screen = screen;
+        Object.entries(el.screens).forEach(([name, node]) => {
+          node.classList.toggle("active", name === screen);
+        });
+        render();
+      }
+
+      function renderHomeOptions() {
+        el.categoryGrid.innerHTML = "";
+        Object.keys(LIBRARIES).forEach((category) => {
+          const button = document.createElement("button");
+          button.className = "chip";
+          button.innerHTML = `
+            <span class="chip-label">${category}</span>
+            <span class="chip-meta">${LIBRARIES[category].length} 个词语</span>
+          `;
+          button.addEventListener("click", () => {
+            state.selectedCategory = category;
+            render();
+          });
+          if (category === state.selectedCategory) {
+            button.classList.add("selected");
+          }
+          el.categoryGrid.appendChild(button);
+        });
+
+        el.durationGrid.innerHTML = "";
+        DURATIONS.forEach((seconds) => {
+          const button = document.createElement("button");
+          button.className = "chip";
+          button.innerHTML = `
+            <span class="chip-label">${seconds} 秒</span>
+            <span class="chip-meta">${Math.round(seconds / 60)} 分钟节奏</span>
+          `;
+          button.addEventListener("click", () => {
+            state.selectedDuration = seconds;
+            render();
+          });
+          if (seconds === state.selectedDuration) {
+            button.classList.add("selected");
+          }
+          el.durationGrid.appendChild(button);
+        });
+      }
+
+      function render() {
+        renderHomeOptions();
+        el.timeRemaining.textContent = Math.max(0, Math.ceil(state.timeRemainingMs / 1000));
+        el.gameCategory.textContent = state.selectedCategory;
+        el.wordText.textContent = state.currentWord || "准备开始";
+        el.correctCount.textContent = String(state.correct);
+        el.skipCount.textContent = String(state.skipped);
+        el.totalCount.textContent = String(state.totalShown);
+        el.sensorNote.textContent = state.sensorMessage;
+        el.sensorButton.textContent = state.sensorGranted ? "重力感应已启用" : "开启重力感应";
+        el.sensorButton.disabled = state.sensorGranted;
+        el.resultCorrect.textContent = String(state.correct);
+        el.resultSkip.textContent = String(state.skipped);
+        el.resultTotal.textContent = String(state.totalShown);
+
+        const performanceText =
+          state.correct >= 10 ? "配合相当默契，继续保持。" :
+          state.correct >= 6 ? "状态不错，再来一局还能更高。" :
+          "先热热身，再来一轮会更顺。";
+        el.resultDescription.textContent = `${state.selectedCategory} 题库，${state.selectedDuration} 秒模式。${performanceText}`;
+      }
+
+      function resetRound() {
+        state.deck = [];
+        state.recentWords = [];
+        state.currentWord = "";
+        state.correct = 0;
+        state.skipped = 0;
+        state.totalShown = 0;
+        state.timeRemainingMs = state.selectedDuration * 1000;
+        state.running = false;
+        state.baselineBeta = null;
+        state.baselineSamples = [];
+        state.gameClockMs = 0;
+        state.cooldownUntil = 0;
+        state.flash = "";
+      }
+
+      function startGame() {
+        resetRound();
+        refillDeck();
+        pullNextWord();
+        state.running = true;
+        state.sensorMessage = state.sensorGranted
+          ? "已启用重力感应，保持起始姿态 1 秒完成校准。"
+          : "当前使用按钮操作；如需翻转识别，可先在首页开启重力感应。";
+        switchScreen("game");
+      }
+
+      function finishGame() {
+        state.running = false;
+        switchScreen("result");
+      }
+
+      function judge(action) {
+        if (!state.running) {
+          return;
+        }
+        if (state.gameClockMs < state.cooldownUntil) {
+          return;
+        }
+        state.cooldownUntil = state.gameClockMs + ACTION_COOLDOWN_MS;
+        if (action === "correct") {
+          state.correct += 1;
+          setFlash("correct");
+        } else {
+          state.skipped += 1;
+          setFlash("skip");
+        }
+        pullNextWord();
+        render();
+      }
+
+      function updateGame(deltaMs) {
+        if (!state.running) {
+          return;
+        }
+        state.gameClockMs += deltaMs;
+        state.timeRemainingMs -= deltaMs;
+        if (state.timeRemainingMs <= 0) {
+          state.timeRemainingMs = 0;
+          render();
+          finishGame();
+          return;
+        }
+        render();
+      }
+
+      let rafId = 0;
+      let lastFrameTime = performance.now();
+
+      function frame(now) {
+        const delta = now - lastFrameTime;
+        lastFrameTime = now;
+        updateGame(delta);
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      function beginLoop() {
+        window.cancelAnimationFrame(rafId);
+        lastFrameTime = performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      async function enableSensor() {
+        if (!state.sensorSupported) {
+          state.sensorMessage = "当前设备不支持 DeviceOrientation，已保留按钮操作。";
+          render();
+          return;
+        }
+
+        try {
+          const api = window.DeviceOrientationEvent;
+          if (typeof api?.requestPermission === "function") {
+            const result = await api.requestPermission();
+            if (result !== "granted") {
+              state.sensorMessage = "未获得传感器权限，请继续使用按钮操作。";
+              render();
+              return;
+            }
+          }
+          state.sensorGranted = true;
+          state.sensorMessage = "重力感应已启用，开始游戏后会自动校准翻转方向。";
+          render();
+        } catch (error) {
+          state.sensorMessage = "传感器权限请求失败，已保留按钮操作。";
+          render();
+        }
+      }
+
+      function handleOrientation(event) {
+        if (!state.sensorGranted || !state.running) {
+          return;
+        }
+        const beta = typeof event.beta === "number" ? event.beta : null;
+        if (beta === null) {
+          return;
+        }
+
+        if (state.baselineBeta === null) {
+          state.baselineSamples.push(beta);
+          if (state.baselineSamples.length >= 12) {
+            const sum = state.baselineSamples.reduce((acc, value) => acc + value, 0);
+            state.baselineBeta = sum / state.baselineSamples.length;
+            state.sensorMessage = "校准完成：向下翻记猜对，向上翻记跳过。";
+            render();
+          }
+          return;
+        }
+
+        const offset = beta - state.baselineBeta;
+        if (offset >= ORIENTATION_THRESHOLD) {
+          judge("correct");
+        } else if (offset <= -ORIENTATION_THRESHOLD) {
+          judge("skip");
+        }
+      }
+
+      function attachEvents() {
+        el.startButton.addEventListener("click", startGame);
+        el.sensorButton.addEventListener("click", enableSensor);
+        el.correctButton.addEventListener("click", () => judge("correct"));
+        el.skipButton.addEventListener("click", () => judge("skip"));
+        el.replayButton.addEventListener("click", startGame);
+        el.backHomeButton.addEventListener("click", () => switchScreen("home"));
+        window.addEventListener("keydown", (event) => {
+          if (event.repeat) {
+            return;
+          }
+          if (state.screen === "home" && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            startGame();
+            return;
+          }
+          if (state.screen === "game") {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              judge("correct");
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              judge("skip");
+            }
+            return;
+          }
+          if (state.screen === "result" && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            startGame();
+          }
+        });
+        window.addEventListener("deviceorientation", handleOrientation);
+      }
+
+      window.render_game_to_text = function renderGameToText() {
+        return JSON.stringify({
+          mode: state.screen,
+          coordinateSystem: "screen UI only; no world coordinates",
+          category: state.selectedCategory,
+          durationSeconds: state.selectedDuration,
+          remainingSeconds: Math.max(0, Math.ceil(state.timeRemainingMs / 1000)),
+          currentWord: state.currentWord,
+          correct: state.correct,
+          skipped: state.skipped,
+          totalShown: state.totalShown,
+          gameClockMs: Math.round(state.gameClockMs),
+          flash: state.flash,
+          sensorSupported: state.sensorSupported,
+          sensorGranted: state.sensorGranted,
+          sensorMessage: state.sensorMessage,
+          controls: [
+            "correct-button",
+            "skip-button",
+            "start-button",
+            "replay-button",
+            "back-home-button",
+            "ArrowDown=correct",
+            "ArrowUp=skip",
+            "Enter=start/replay"
+          ]
+        });
+      };
+
+      window.advanceTime = function advanceTime(ms) {
+        const numericMs = Number(ms);
+        if (!Number.isFinite(numericMs) || numericMs <= 0) {
+          return;
+        }
+        updateGame(numericMs);
+      };
+
+      render();
+      attachEvents();
+      beginLoop();
+    </script>
   </body>
 </html>
